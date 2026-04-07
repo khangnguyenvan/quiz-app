@@ -27,6 +27,16 @@ body {
   cursor: not-allowed;
 }
 
+#difficulty-selector {
+  display: flex;
+  gap: 16px;
+  margin: 12px 0;
+}
+
+#difficulty-selector label {
+  cursor: pointer;
+}
+
 #start-btn {
   padding: 12px 24px;
   font-size: 1.1rem;

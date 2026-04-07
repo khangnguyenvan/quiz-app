@@ -19,10 +19,13 @@ Screens are toggled by adding/removing a CSS class (e.g. `hidden`) — never by 
 
 ## Features
 
-- **Quiz flow:** Start screen → question loop → result screen
-- **Timer:** Countdown per question; auto-advances on expiry
+- **Quiz flow:** Start screen → question loop → result screen → start screen (restart)
+- **Difficulty:** Selected on the start screen; controls timer duration per question
+  - Easy: 20s, Medium: 15s (default), Hard: 10s
+  - Stored in `state.difficulty`; timer derives from `DIFFICULTY_SECONDS[state.difficulty]`
+- **Timer:** Countdown per question; auto-advances on expiry; duration set by difficulty
 - **Scoring:** Points awarded per correct answer; tracked across the session
-- **Result screen:** Shows final score with option to restart or view leaderboard
+- **Result screen:** Shows final score with option to restart (returns to start screen)
 - **Leaderboard:** Persisted via `localStorage`; displays top scores with player name
 
 ## Commands
@@ -50,6 +53,7 @@ Each entry in `data.js` must follow this shape:
 - One function per responsibility — keep functions small and named clearly
 - State lives in one plain object (e.g. `const state = {}`); mutate it explicitly, never implicitly via closures
 - Always `clearInterval` before starting a new timer — only one timer active at a time
+- Timer duration is always derived from `DIFFICULTY_SECONDS[state.difficulty]`; never hardcode seconds
 - Leaderboard stores only the top 10 scores, sorted descending, in `localStorage`
 
 ## Rendering Rules

@@ -10,12 +10,18 @@
   <!-- Start Screen -->
   <section id="start-screen">
     <h1>Quiz App</h1>
+    <div id="difficulty-selector">
+      <label><input type="radio" name="difficulty" value="easy"> Easy (20s)</label>
+      <label><input type="radio" name="difficulty" value="medium" checked> Medium (15s)</label>
+      <label><input type="radio" name="difficulty" value="hard"> Hard (10s)</label>
+    </div>
     <button id="start-btn">Start Quiz</button>
   </section>
 
   <!-- Question Screen -->
   <section id="question-screen" class="hidden">
     <p id="question-counter"></p>
+    <p id="difficulty-display"></p>
     <p id="timer-display"></p>
     <h2 id="question-text"></h2>
     <div id="answers-container">

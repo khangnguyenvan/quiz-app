@@ -1,10 +1,13 @@
+const DIFFICULTY_SECONDS = { easy: 20, medium: 15, hard: 10 };
+
 const state = {
   currentQuestionIndex: 0,
   score: 0,
   questions: [],
   timeRemaining: 0,
   timerId: null,
-  answersDisabled: false
+  answersDisabled: false,
+  difficulty: 'medium'
 };
 
 const startScreen = document.getElementById('start-screen');
@@ -15,6 +18,7 @@ const questionText = document.getElementById('question-text');
 const answersContainer = document.getElementById('answers-container');
 const answerButtons = document.querySelectorAll('.answer-btn');
 const timerDisplay = document.getElementById('timer-display');
+const difficultyDisplay = document.getElementById('difficulty-display');
 const resultScore = document.getElementById('result-score');
 const resultTotal = document.getElementById('result-total');
 
@@ -23,9 +27,9 @@ function stopTimer() {
   state.timerId = null;
 }
 
-function startTimer(seconds = 15) {
+function startTimer() {
   stopTimer();
-  state.timeRemaining = seconds;
+  state.timeRemaining = DIFFICULTY_SECONDS[state.difficulty];
   state.timerId = setInterval(() => {
     state.timeRemaining--;
     renderTimer();
@@ -58,10 +62,19 @@ function showScreen(screen) {
 function renderQuestion() {
   const q = state.questions[state.currentQuestionIndex];
   questionCounter.textContent = `Question ${state.currentQuestionIndex + 1} of ${state.questions.length}`;
+  difficultyDisplay.textContent = `Difficulty: ${state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1)}`;
   questionText.textContent = q.question;
   renderAnswers();
   renderTimer();
   showScreen(questionScreen);
+}
+
+function renderStart() {
+  stopTimer();
+  document.querySelectorAll('input[name="difficulty"]').forEach(r => {
+    r.checked = r.value === state.difficulty;
+  });
+  showScreen(startScreen);
 }
 
 function renderResult() {
@@ -71,6 +84,8 @@ function renderResult() {
 }
 
 function startQuiz() {
+  const selected = document.querySelector('input[name="difficulty"]:checked');
+  state.difficulty = selected ? selected.value : 'medium';
   state.currentQuestionIndex = 0;
   state.score = 0;
   state.questions = QUESTIONS;
@@ -93,8 +108,6 @@ function advanceQuestion() {
 
 function handleAnswer(selectedIndex) {
   state.answersDisabled = true;
-  renderAnswers();
-  stopTimer();
   const q = state.questions[state.currentQuestionIndex];
   if (selectedIndex === q.correct) {
     state.score++;
@@ -103,7 +116,7 @@ function handleAnswer(selectedIndex) {
 }
 
 document.getElementById('start-btn').addEventListener('click', startQuiz);
-document.getElementById('restart-btn').addEventListener('click', startQuiz);
+document.getElementById('restart-btn').addEventListener('click', renderStart);
 
 answersContainer.addEventListener('click', (e) => {
   const btn = e.target.closest('.answer-btn');
