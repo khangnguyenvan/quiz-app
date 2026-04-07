@@ -25,15 +25,16 @@ Screens are toggled by adding/removing a CSS class (e.g. `hidden`) — never by 
   - Stored in `state.difficulty`; timer derives from `DIFFICULTY_SECONDS[state.difficulty]`
 - **Timer:** Countdown per question; auto-advances on expiry; duration set by difficulty
 - **Scoring:** Points awarded per correct answer with streak multiplier; tracked in `state.score`
-  - Base points: 1 per correct answer
-  - Multiplier: 2x after 3 consecutive correct, 3x after 5 consecutive correct
-  - Multiplier is applied to the answer that reaches/exceeds the streak threshold
+  - Base points: 10 per correct answer
+  - Streak multiplier: 2x after 3 consecutive correct, 3x after 5 consecutive correct; applied to the answer *after* the threshold is reached (streak is read before incrementing)
+  - Difficulty multiplier also applied: Easy 0.8x, Medium 1x, Hard 1.5x
+  - Formula: `Math.round(BASE_POINTS × streakMultiplier × difficultyMultiplier)`
 - **Progress bar:** Horizontal bar above the question counter; width = `((currentQuestionIndex + 1) / total) * 100%`; updated by `renderProgressBar()` on each question render
 - **Streak bonus:** Tracked in `state.streak` (resets to 0 on wrong answer, timer timeout, or restart)
   - `getMultiplier(streak)` returns 1/2/3 based on current streak before incrementing
   - Streak display shows current count and active multiplier; rendered by `renderStreak()`
 - **Result screen:** Shows final score, correct count / total, and accuracy %; option to restart
-- **Leaderboard:** Persisted via `localStorage`; displays top scores with player name
+- **Leaderboard:** Persisted via `localStorage`; displays top 10 scores per filter with player name, score, accuracy, difficulty, and date; supports filtering by difficulty (All / Easy / Medium / Hard)
 
 ## Commands
 
@@ -62,7 +63,7 @@ Each entry in `data.js` must follow this shape:
   - New fields: `streak` (consecutive correct answers), `correctCount` (raw correct count for accuracy)
 - Always `clearInterval` before starting a new timer — only one timer active at a time
 - Timer duration is always derived from `DIFFICULTY_SECONDS[state.difficulty]`; never hardcode seconds
-- Leaderboard stores only the top 10 scores, sorted descending, in `localStorage`
+- Leaderboard stores up to 30 entries in `localStorage`, sorted descending — ensures each difficulty has sufficient data when filtered; display is capped at 10
 
 ## Rendering Rules
 
