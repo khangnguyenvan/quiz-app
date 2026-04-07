@@ -1,0 +1,35 @@
+body {
+  font-family: sans-serif;
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 0 20px;
+}
+
+.hidden {
+  display: none;
+}
+
+#answers-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.answer-btn {
+  padding: 10px 16px;
+  font-size: 1rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.answer-btn:disabled {
+  cursor: not-allowed;
+}
+
+#start-btn {
+  padding: 12px 24px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  margin-top: 16px;
+}

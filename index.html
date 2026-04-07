@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Start Screen -->
+  <section id="start-screen">
+    <h1>Quiz App</h1>
+    <button id="start-btn">Start Quiz</button>
+  </section>
+
+  <!-- Question Screen -->
+  <section id="question-screen" class="hidden">
+    <p id="question-counter"></p>
+    <h2 id="question-text"></h2>
+    <div id="answers-container">
+      <button class="answer-btn" data-index="0"></button>
+      <button class="answer-btn" data-index="1"></button>
+      <button class="answer-btn" data-index="2"></button>
+      <button class="answer-btn" data-index="3"></button>
+    </div>
+  </section>
+
+  <!-- Result Screen -->
+  <section id="result-screen" class="hidden">
+    <h2>Quiz Complete!</h2>
+    <p id="result-score"></p>
+    <p id="result-total"></p>
+    <button id="restart-btn">Restart Quiz</button>
+  </section>
+
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
