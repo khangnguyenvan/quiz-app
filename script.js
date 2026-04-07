@@ -1,7 +1,9 @@
 const state = {
   currentQuestionIndex: 0,
   score: 0,
-  questions: []
+  questions: [],
+  timeRemaining: 0,
+  timerId: null
 };
 
 const startScreen = document.getElementById('start-screen');
@@ -11,8 +13,31 @@ const questionCounter = document.getElementById('question-counter');
 const questionText = document.getElementById('question-text');
 const answersContainer = document.getElementById('answers-container');
 const answerButtons = document.querySelectorAll('.answer-btn');
+const timerDisplay = document.getElementById('timer-display');
 const resultScore = document.getElementById('result-score');
 const resultTotal = document.getElementById('result-total');
+
+function stopTimer() {
+  clearInterval(state.timerId);
+  state.timerId = null;
+}
+
+function startTimer(seconds = 15) {
+  stopTimer();
+  state.timeRemaining = seconds;
+  state.timerId = setInterval(() => {
+    state.timeRemaining--;
+    renderTimer();
+    if (state.timeRemaining <= 0) {
+      stopTimer();
+      advanceQuestion();
+    }
+  }, 1000);
+}
+
+function renderTimer() {
+  timerDisplay.textContent = `Time: ${state.timeRemaining}s`;
+}
 
 function showScreen(screen) {
   startScreen.classList.add('hidden');
@@ -30,6 +55,8 @@ function renderQuestion() {
     btn.disabled = false;
   });
   showScreen(questionScreen);
+  startTimer();
+  renderTimer();
 }
 
 function renderResult() {
@@ -45,21 +72,23 @@ function startQuiz() {
   renderQuestion();
 }
 
-function handleAnswer(selectedIndex) {
+function advanceQuestion() {
   answerButtons.forEach(btn => { btn.disabled = true; });
-
-  const q = state.questions[state.currentQuestionIndex];
-  if (selectedIndex === q.correct) {
-    state.score++;
-  }
-
   state.currentQuestionIndex++;
-
   if (state.currentQuestionIndex < state.questions.length) {
     renderQuestion();
   } else {
     renderResult();
   }
+}
+
+function handleAnswer(selectedIndex) {
+  stopTimer();
+  const q = state.questions[state.currentQuestionIndex];
+  if (selectedIndex === q.correct) {
+    state.score++;
+  }
+  advanceQuestion();
 }
 
 document.getElementById('start-btn').addEventListener('click', startQuiz);
