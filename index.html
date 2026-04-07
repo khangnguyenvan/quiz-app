@@ -16,6 +16,7 @@
       <label><input type="radio" name="difficulty" value="hard"> Hard (10s)</label>
     </div>
     <button id="start-btn" class="btn-primary">Start Quiz</button>
+    <p id="start-error" class="error-text hidden">No questions available. Please check data.js.</p>
   </section>
 
   <!-- Question Screen -->
@@ -50,6 +51,12 @@
   <!-- Leaderboard Screen -->
   <section id="leaderboard-screen" class="hidden">
     <h2>Leaderboard</h2>
+    <div id="leaderboard-filter">
+      <button class="filter-btn" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="easy">Easy</button>
+      <button class="filter-btn" data-filter="medium">Medium</button>
+      <button class="filter-btn" data-filter="hard">Hard</button>
+    </div>
     <ol id="leaderboard-list"></ol>
     <button id="leaderboard-restart-btn" class="btn-primary">Play Again</button>
   </section>

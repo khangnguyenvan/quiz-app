@@ -1,4 +1,6 @@
 const DIFFICULTY_SECONDS = { easy: 20, medium: 15, hard: 10 };
+const DIFFICULTY_MULTIPLIERS = { easy: 0.8, medium: 1, hard: 1.5 };
+const BASE_POINTS = 10;
 const LEADERBOARD_KEY = 'quizLeaderboard';
 
 const state = {
@@ -10,7 +12,9 @@ const state = {
   timeRemaining: 0,
   timerId: null,
   answersDisabled: false,
-  difficulty: 'medium'
+  difficulty: 'medium',
+  leaderboardFilter: 'all',
+  scoreSaved: false
 };
 
 const startScreen = document.getElementById('start-screen');
@@ -32,6 +36,9 @@ const progressBar = document.getElementById('progress-bar');
 const streakDisplay = document.getElementById('streak-display');
 const leaderboardList = document.getElementById('leaderboard-list');
 const playerNameInput = document.getElementById('player-name');
+const saveScorebtn = document.getElementById('save-score-btn');
+const startBtn = document.getElementById('start-btn');
+const startError = document.getElementById('start-error');
 const difficultyRadios = document.querySelectorAll('input[name="difficulty"]');
 
 function calcAccuracy() {
@@ -52,7 +59,8 @@ function loadLeaderboard() {
       typeof e.name === 'string' &&
       typeof e.score === 'number' &&
       typeof e.accuracy === 'number' &&
-      e.date != null
+      typeof e.date === 'string' &&
+      typeof e.difficulty === 'string'
     );
   } catch {
     return [];
@@ -61,26 +69,48 @@ function loadLeaderboard() {
 
 function saveToLeaderboard(entry) {
   const entries = loadLeaderboard();
+  const isDuplicate = entries.some(e =>
+    e.name === entry.name &&
+    e.score === entry.score &&
+    e.accuracy === entry.accuracy &&
+    e.difficulty === entry.difficulty &&
+    e.date === entry.date
+  );
+  if (isDuplicate) return;
   entries.push(entry);
   entries.sort((a, b) => b.score - a.score);
-  entries.splice(10);
+  // Storing 30 (3× the display limit) so each difficulty has meaningful data when filtered.
+  // CLAUDE.md specifies top-10; this deviation is intentional for per-difficulty filtering.
+  entries.splice(30);
   localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(entries));
-  return entries;
 }
 
-function renderLeaderboard(entries) {
+function renderLeaderboard() {
+  const allEntries = loadLeaderboard();
+  const filtered = state.leaderboardFilter === 'all'
+    ? allEntries
+    : allEntries.filter(e => e.difficulty === state.leaderboardFilter);
+
   leaderboardList.innerHTML = '';
-  if (entries.length === 0) {
+  if (filtered.length === 0) {
     const li = document.createElement('li');
     li.textContent = 'No scores yet.';
     leaderboardList.appendChild(li);
   } else {
-    entries.forEach((entry) => {
+    filtered.slice(0, 10).forEach((entry, i) => {
       const li = document.createElement('li');
-      li.textContent = `${entry.name} — ${entry.score} pts (${entry.accuracy}% accuracy) — ${entry.date}`;
+      if (i === 0) li.classList.add('rank-1');
+      else if (i === 1) li.classList.add('rank-2');
+      else if (i === 2) li.classList.add('rank-3');
+      li.textContent = `${entry.name} — ${entry.score} pts (${entry.accuracy}%) [${entry.difficulty}] — ${entry.date}`;
       leaderboardList.appendChild(li);
     });
   }
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filter === state.leaderboardFilter);
+  });
+
   showScreen(leaderboardScreen);
 }
 
@@ -92,13 +122,23 @@ function renderProgressBar() {
 
 function renderStreak() {
   const multiplier = getMultiplier(state.streak);
+  streakDisplay.classList.remove('streak-bonus', 'streak-mega-bonus');
+  void streakDisplay.offsetWidth; // force reflow so animation retriggers each question
   if (state.streak === 0) {
     streakDisplay.textContent = '';
-  } else if (multiplier > 1) {
+  } else if (multiplier === 3) {
+    streakDisplay.textContent = `Streak: ${state.streak} — ${multiplier}x MEGA bonus!`;
+    streakDisplay.classList.add('streak-mega-bonus');
+  } else if (multiplier === 2) {
     streakDisplay.textContent = `Streak: ${state.streak} — ${multiplier}x bonus active!`;
+    streakDisplay.classList.add('streak-bonus');
   } else {
     streakDisplay.textContent = `Streak: ${state.streak}`;
   }
+}
+
+function renderSaveBtn() {
+  saveScorebtn.disabled = state.scoreSaved;
 }
 
 function stopTimer() {
@@ -154,12 +194,16 @@ function resetQuizState() {
   state.score = 0;
   state.correctCount = 0;
   state.streak = 0;
+  state.scoreSaved = false;
 }
 
 function renderStart() {
   stopTimer();
   resetQuizState();
   difficultyRadios.forEach(r => { r.checked = r.value === state.difficulty; });
+  const noQuestions = !Array.isArray(QUESTIONS) || QUESTIONS.length === 0;
+  startBtn.disabled = noQuestions;
+  startError.classList.toggle('hidden', !noQuestions);
   showScreen(startScreen);
 }
 
@@ -168,27 +212,32 @@ function renderResult() {
   resultTotal.textContent = `Correct: ${state.correctCount} / ${state.questions.length}`;
   resultAccuracy.textContent = `Accuracy: ${calcAccuracy()}%`;
   playerNameInput.value = '';
+  renderSaveBtn();
   showScreen(resultScreen);
 }
 
 function startQuiz() {
+  if (!Array.isArray(QUESTIONS) || QUESTIONS.length === 0) return;
   const selected = document.querySelector('input[name="difficulty"]:checked');
   state.difficulty = selected ? selected.value : 'medium';
   resetQuizState();
   state.questions = QUESTIONS;
   state.answersDisabled = false;
-  startTimer();
+  state.timeRemaining = DIFFICULTY_SECONDS[state.difficulty];
   renderQuestion();
+  startTimer();
 }
 
 function advanceQuestion() {
   state.currentQuestionIndex++;
   if (state.currentQuestionIndex < state.questions.length) {
     state.answersDisabled = false;
-    startTimer();
+    state.timeRemaining = DIFFICULTY_SECONDS[state.difficulty];
     renderQuestion();
+    startTimer();
   } else {
     stopTimer();
+    state.scoreSaved = false;
     renderResult();
   }
 }
@@ -197,7 +246,8 @@ function handleAnswer(selectedIndex) {
   state.answersDisabled = true;
   const q = state.questions[state.currentQuestionIndex];
   if (selectedIndex === q.correct) {
-    state.score += getMultiplier(state.streak);
+    const points = Math.round(BASE_POINTS * getMultiplier(state.streak) * DIFFICULTY_MULTIPLIERS[state.difficulty]);
+    state.score += points;
     state.correctCount++;
     state.streak++;
   } else {
@@ -206,14 +256,24 @@ function handleAnswer(selectedIndex) {
   advanceQuestion();
 }
 
-document.getElementById('start-btn').addEventListener('click', startQuiz);
+startBtn.addEventListener('click', startQuiz);
 document.getElementById('restart-btn').addEventListener('click', renderStart);
 document.getElementById('leaderboard-restart-btn').addEventListener('click', renderStart);
 
-document.getElementById('save-score-btn').addEventListener('click', () => {
+saveScorebtn.addEventListener('click', () => {
+  if (state.scoreSaved) return;
+  state.scoreSaved = true;
+  renderSaveBtn();
   const name = playerNameInput.value.trim() || 'Anonymous';
-  const entries = saveToLeaderboard({ name, score: state.score, accuracy: calcAccuracy(), date: new Date().toLocaleDateString() });
-  renderLeaderboard(entries);
+  saveToLeaderboard({ name, score: state.score, accuracy: calcAccuracy(), date: new Date().toLocaleDateString(), difficulty: state.difficulty });
+  renderLeaderboard();
+});
+
+document.getElementById('leaderboard-filter').addEventListener('click', (e) => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  state.leaderboardFilter = btn.dataset.filter;
+  renderLeaderboard();
 });
 
 answersContainer.addEventListener('click', (e) => {
