@@ -39,7 +39,7 @@ const playerNameInput = document.getElementById('player-name');
 const saveScorebtn = document.getElementById('save-score-btn');
 const startBtn = document.getElementById('start-btn');
 const startError = document.getElementById('start-error');
-const filterBtns = document.querySelectorAll('.filter-btn'); // cached — leaderboard filter bar
+const filterBtns = document.querySelectorAll('.filter-btn');
 const difficultyRadios = document.querySelectorAll('input[name="difficulty"]');
 
 function calcAccuracy() {
@@ -51,6 +51,10 @@ function getMultiplier(streak) {
   if (streak >= 5) return 3;
   if (streak >= 3) return 2;
   return 1;
+}
+
+function hasValidQuestions() {
+  return Array.isArray(QUESTIONS) && QUESTIONS.length > 0;
 }
 
 function loadLeaderboard() {
@@ -100,9 +104,7 @@ function renderLeaderboard() {
   } else {
     filtered.slice(0, 10).forEach((entry, i) => {
       const li = document.createElement('li');
-      if (i === 0) li.classList.add('rank-1');
-      else if (i === 1) li.classList.add('rank-2');
-      else if (i === 2) li.classList.add('rank-3');
+      if (i < 3) li.classList.add(`rank-${i + 1}`);
       li.textContent = `${entry.name} — ${entry.score} pts (${entry.accuracy}%) [${entry.difficulty}] — ${entry.date}`;
       leaderboardList.appendChild(li);
     });
@@ -195,11 +197,8 @@ function resetQuizState() {
   state.score = 0;
   state.correctCount = 0;
   state.streak = 0;
-  // scoreSaved reset here covers the renderStart (restart) path.
-  // It is also reset in advanceQuestion() before renderResult() to cover
-  // the normal quiz-completion path, which never goes through resetQuizState.
   state.scoreSaved = false;
-  // Reset filter so the player always sees their new score on the leaderboard.
+  // Reset to 'all' so the player always sees their new score on the leaderboard.
   state.leaderboardFilter = 'all';
 }
 
@@ -207,7 +206,7 @@ function renderStart() {
   stopTimer();
   resetQuizState();
   difficultyRadios.forEach(r => { r.checked = r.value === state.difficulty; });
-  const noQuestions = !Array.isArray(QUESTIONS) || QUESTIONS.length === 0;
+  const noQuestions = !hasValidQuestions();
   startBtn.disabled = noQuestions;
   startError.classList.toggle('hidden', !noQuestions);
   showScreen(startScreen);
@@ -223,7 +222,7 @@ function renderResult() {
 }
 
 function startQuiz() {
-  if (!Array.isArray(QUESTIONS) || QUESTIONS.length === 0) return;
+  if (!hasValidQuestions()) return;
   const selected = document.querySelector('input[name="difficulty"]:checked');
   state.difficulty = selected ? selected.value : 'medium';
   resetQuizState();
