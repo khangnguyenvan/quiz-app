@@ -39,6 +39,7 @@ const playerNameInput = document.getElementById('player-name');
 const saveScorebtn = document.getElementById('save-score-btn');
 const startBtn = document.getElementById('start-btn');
 const startError = document.getElementById('start-error');
+const filterBtns = document.querySelectorAll('.filter-btn'); // cached — leaderboard filter bar
 const difficultyRadios = document.querySelectorAll('input[name="difficulty"]');
 
 function calcAccuracy() {
@@ -107,7 +108,7 @@ function renderLeaderboard() {
     });
   }
 
-  document.querySelectorAll('.filter-btn').forEach(btn => {
+  filterBtns.forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === state.leaderboardFilter);
   });
 
@@ -194,7 +195,12 @@ function resetQuizState() {
   state.score = 0;
   state.correctCount = 0;
   state.streak = 0;
+  // scoreSaved reset here covers the renderStart (restart) path.
+  // It is also reset in advanceQuestion() before renderResult() to cover
+  // the normal quiz-completion path, which never goes through resetQuizState.
   state.scoreSaved = false;
+  // Reset filter so the player always sees their new score on the leaderboard.
+  state.leaderboardFilter = 'all';
 }
 
 function renderStart() {
@@ -223,18 +229,18 @@ function startQuiz() {
   resetQuizState();
   state.questions = QUESTIONS;
   state.answersDisabled = false;
-  state.timeRemaining = DIFFICULTY_SECONDS[state.difficulty];
-  renderQuestion();
+  // startTimer sets state.timeRemaining; renderQuestion reads it for the initial timer display.
+  // The interval won't fire for 1000 ms, so the question is always visible before the first tick.
   startTimer();
+  renderQuestion();
 }
 
 function advanceQuestion() {
   state.currentQuestionIndex++;
   if (state.currentQuestionIndex < state.questions.length) {
     state.answersDisabled = false;
-    state.timeRemaining = DIFFICULTY_SECONDS[state.difficulty];
-    renderQuestion();
     startTimer();
+    renderQuestion();
   } else {
     stopTimer();
     state.scoreSaved = false;
