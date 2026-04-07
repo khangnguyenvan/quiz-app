@@ -3,7 +3,8 @@ const state = {
   score: 0,
   questions: [],
   timeRemaining: 0,
-  timerId: null
+  timerId: null,
+  answersDisabled: false
 };
 
 const startScreen = document.getElementById('start-screen');
@@ -39,6 +40,14 @@ function renderTimer() {
   timerDisplay.textContent = `Time: ${state.timeRemaining}s`;
 }
 
+function renderAnswers() {
+  const q = state.questions[state.currentQuestionIndex];
+  answerButtons.forEach((btn, i) => {
+    btn.textContent = q.answers[i];
+    btn.disabled = state.answersDisabled;
+  });
+}
+
 function showScreen(screen) {
   startScreen.classList.add('hidden');
   questionScreen.classList.add('hidden');
@@ -50,13 +59,9 @@ function renderQuestion() {
   const q = state.questions[state.currentQuestionIndex];
   questionCounter.textContent = `Question ${state.currentQuestionIndex + 1} of ${state.questions.length}`;
   questionText.textContent = q.question;
-  answerButtons.forEach((btn, i) => {
-    btn.textContent = q.answers[i];
-    btn.disabled = false;
-  });
-  showScreen(questionScreen);
-  startTimer();
+  renderAnswers();
   renderTimer();
+  showScreen(questionScreen);
 }
 
 function renderResult() {
@@ -69,20 +74,26 @@ function startQuiz() {
   state.currentQuestionIndex = 0;
   state.score = 0;
   state.questions = QUESTIONS;
+  state.answersDisabled = false;
+  startTimer();
   renderQuestion();
 }
 
 function advanceQuestion() {
-  answerButtons.forEach(btn => { btn.disabled = true; });
   state.currentQuestionIndex++;
   if (state.currentQuestionIndex < state.questions.length) {
+    state.answersDisabled = false;
+    startTimer();
     renderQuestion();
   } else {
+    stopTimer();
     renderResult();
   }
 }
 
 function handleAnswer(selectedIndex) {
+  state.answersDisabled = true;
+  renderAnswers();
   stopTimer();
   const q = state.questions[state.currentQuestionIndex];
   if (selectedIndex === q.correct) {
@@ -96,6 +107,6 @@ document.getElementById('restart-btn').addEventListener('click', startQuiz);
 
 answersContainer.addEventListener('click', (e) => {
   const btn = e.target.closest('.answer-btn');
-  if (!btn || btn.disabled) return;
+  if (!btn || state.answersDisabled) return;
   handleAnswer(parseInt(btn.dataset.index, 10));
 });
