@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+A frontend-only quiz web app built with HTML, CSS, and vanilla JavaScript. No build tools, no frameworks, no server.
+
+## Architecture
+
+| File | Purpose |
+|------|---------|
+| `index.html` | App shell with all screen sections (start, question, result, leaderboard) |
+| `style.css` | All styling; use CSS classes to show/hide screens |
+| `script.js` | App logic: quiz flow, timer, scoring, screen transitions, leaderboard |
+| `data.js` | Question bank as an exported array; loaded before `script.js` in HTML |
+
+Screens are toggled by adding/removing a CSS class (e.g. `hidden`) — never by reloading the page.
+
+## Features
+
+- **Quiz flow:** Start screen → question loop → result screen
+- **Timer:** Countdown per question; auto-advances on expiry
+- **Scoring:** Points awarded per correct answer; tracked across the session
+- **Result screen:** Shows final score with option to restart or view leaderboard
+- **Leaderboard:** Persisted via `localStorage`; displays top scores with player name
+
+## Commands
+
+```bash
+open index.html        # open directly in browser
+npx serve .            # serve at http://localhost:3000
+```
+
+## Question Data Shape
+
+Each entry in `data.js` must follow this shape:
+
+```js
+{
+  question: 'string',
+  answers: ['string', 'string', 'string', 'string'],  // exactly 4
+  correct: 0  // index into answers[]
+}
+```
+
+## Coding Conventions
+
+- Use `===` for all equality checks; never `var`
+- One function per responsibility — keep functions small and named clearly
+- State lives in one plain object (e.g. `const state = {}`); mutate it explicitly, never implicitly via closures
+- Always `clearInterval` before starting a new timer — only one timer active at a time
+- Leaderboard stores only the top 10 scores, sorted descending, in `localStorage`
+
+## Rendering Rules
+
+Mutate state first, then call a render function — never update the DOM directly outside a render function.
+
+```
+user action → update state → render(state)
+```
+
+Each screen has exactly one render function responsible for all its DOM updates.
+
+## Event Handling Rules
+
+- Attach answer button listeners once (on page load), not on every question render
+- Disable answer buttons immediately on click; re-enable only when the next question renders
+- Use a single delegated listener on the answers container rather than one per button
+
+## NEVER
+
+- Do not reload the page or navigate between questions — use in-place DOM updates
+- Do not block the UI during the timer (no synchronous loops or `alert()`)
+- Do not hardcode UI updates in multiple places — centralise per-screen render logic
+
+## Feature Completion Rules
+
+A feature is complete only when all of the following pass:
+
+1. Clicking Start shows the first question with exactly 4 answer options
+2. Selecting an answer immediately advances to the next question
+3. Timer starts from the correct value and resets on each new question
+4. Timer reaching 0 automatically advances to the next question
+5. Score increments only when the correct answer is selected
+6. Result screen shows the correct total score and accuracy percentage
+7. Leaderboard saves the entry and displays the top 10 scores in descending order
+8. No errors or warnings in browser DevTools console
