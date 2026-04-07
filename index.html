@@ -40,7 +40,18 @@
     <p id="result-score"></p>
     <p id="result-total"></p>
     <p id="result-accuracy"></p>
+    <div id="save-score-form">
+      <input id="player-name" type="text" placeholder="Enter your name" maxlength="30">
+      <button id="save-score-btn">Save Score</button>
+    </div>
     <button id="restart-btn">Restart Quiz</button>
+  </section>
+
+  <!-- Leaderboard Screen -->
+  <section id="leaderboard-screen" class="hidden">
+    <h2>Leaderboard</h2>
+    <ol id="leaderboard-list"></ol>
+    <button id="leaderboard-restart-btn">Play Again</button>
   </section>
 
   <script src="data.js"></script>
