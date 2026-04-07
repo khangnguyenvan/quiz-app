@@ -3,6 +3,8 @@ const DIFFICULTY_SECONDS = { easy: 20, medium: 15, hard: 10 };
 const state = {
   currentQuestionIndex: 0,
   score: 0,
+  correctCount: 0,
+  streak: 0,
   questions: [],
   timeRemaining: 0,
   timerId: null,
@@ -21,6 +23,32 @@ const timerDisplay = document.getElementById('timer-display');
 const difficultyDisplay = document.getElementById('difficulty-display');
 const resultScore = document.getElementById('result-score');
 const resultTotal = document.getElementById('result-total');
+const resultAccuracy = document.getElementById('result-accuracy');
+const progressBar = document.getElementById('progress-bar');
+const streakDisplay = document.getElementById('streak-display');
+
+function getMultiplier(streak) {
+  if (streak >= 5) return 3;
+  if (streak >= 3) return 2;
+  return 1;
+}
+
+function renderProgressBar() {
+  const total = state.questions.length;
+  const pct = total > 0 ? ((state.currentQuestionIndex + 1) / total) * 100 : 0;
+  progressBar.style.width = `${pct}%`;
+}
+
+function renderStreak() {
+  const multiplier = getMultiplier(state.streak);
+  if (state.streak === 0) {
+    streakDisplay.textContent = '';
+  } else if (multiplier > 1) {
+    streakDisplay.textContent = `Streak: ${state.streak} — ${multiplier}x bonus active!`;
+  } else {
+    streakDisplay.textContent = `Streak: ${state.streak}`;
+  }
+}
 
 function stopTimer() {
   clearInterval(state.timerId);
@@ -35,6 +63,7 @@ function startTimer() {
     renderTimer();
     if (state.timeRemaining <= 0) {
       stopTimer();
+      state.streak = 0;
       advanceQuestion();
     }
   }, 1000);
@@ -66,11 +95,17 @@ function renderQuestion() {
   questionText.textContent = q.question;
   renderAnswers();
   renderTimer();
+  renderProgressBar();
+  renderStreak();
   showScreen(questionScreen);
 }
 
 function renderStart() {
   stopTimer();
+  state.currentQuestionIndex = 0;
+  state.score = 0;
+  state.correctCount = 0;
+  state.streak = 0;
   document.querySelectorAll('input[name="difficulty"]').forEach(r => {
     r.checked = r.value === state.difficulty;
   });
@@ -78,8 +113,11 @@ function renderStart() {
 }
 
 function renderResult() {
+  const total = state.questions.length;
+  const accuracy = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
   resultScore.textContent = `Score: ${state.score}`;
-  resultTotal.textContent = `Total questions: ${state.questions.length}`;
+  resultTotal.textContent = `Correct: ${state.correctCount} / ${total}`;
+  resultAccuracy.textContent = `Accuracy: ${accuracy}%`;
   showScreen(resultScreen);
 }
 
@@ -88,6 +126,8 @@ function startQuiz() {
   state.difficulty = selected ? selected.value : 'medium';
   state.currentQuestionIndex = 0;
   state.score = 0;
+  state.correctCount = 0;
+  state.streak = 0;
   state.questions = QUESTIONS;
   state.answersDisabled = false;
   startTimer();
@@ -110,7 +150,11 @@ function handleAnswer(selectedIndex) {
   state.answersDisabled = true;
   const q = state.questions[state.currentQuestionIndex];
   if (selectedIndex === q.correct) {
-    state.score++;
+    state.score += getMultiplier(state.streak);
+    state.correctCount++;
+    state.streak++;
+  } else {
+    state.streak = 0;
   }
   advanceQuestion();
 }

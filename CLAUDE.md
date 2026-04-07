@@ -24,8 +24,15 @@ Screens are toggled by adding/removing a CSS class (e.g. `hidden`) — never by 
   - Easy: 20s, Medium: 15s (default), Hard: 10s
   - Stored in `state.difficulty`; timer derives from `DIFFICULTY_SECONDS[state.difficulty]`
 - **Timer:** Countdown per question; auto-advances on expiry; duration set by difficulty
-- **Scoring:** Points awarded per correct answer; tracked across the session
-- **Result screen:** Shows final score with option to restart (returns to start screen)
+- **Scoring:** Points awarded per correct answer with streak multiplier; tracked in `state.score`
+  - Base points: 1 per correct answer
+  - Multiplier: 2x after 3 consecutive correct, 3x after 5 consecutive correct
+  - Multiplier is applied to the answer that reaches/exceeds the streak threshold
+- **Progress bar:** Horizontal bar above the question counter; width = `(currentQuestionIndex / total) * 100%`; updated by `renderProgressBar()` on each question render
+- **Streak bonus:** Tracked in `state.streak` (resets to 0 on wrong answer or restart)
+  - `getMultiplier(streak)` returns 1/2/3 based on current streak before incrementing
+  - Streak display shows current count and active multiplier; rendered by `renderStreak()`
+- **Result screen:** Shows final score, correct count / total, and accuracy %; option to restart
 - **Leaderboard:** Persisted via `localStorage`; displays top scores with player name
 
 ## Commands
@@ -52,6 +59,7 @@ Each entry in `data.js` must follow this shape:
 - Use `===` for all equality checks; never `var`
 - One function per responsibility — keep functions small and named clearly
 - State lives in one plain object (e.g. `const state = {}`); mutate it explicitly, never implicitly via closures
+  - New fields: `streak` (consecutive correct answers), `correctCount` (raw correct count for accuracy)
 - Always `clearInterval` before starting a new timer — only one timer active at a time
 - Timer duration is always derived from `DIFFICULTY_SECONDS[state.difficulty]`; never hardcode seconds
 - Leaderboard stores only the top 10 scores, sorted descending, in `localStorage`
