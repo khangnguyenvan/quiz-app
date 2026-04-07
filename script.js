@@ -16,6 +16,9 @@ const state = {
 const startScreen = document.getElementById('start-screen');
 const questionScreen = document.getElementById('question-screen');
 const resultScreen = document.getElementById('result-screen');
+const leaderboardScreen = document.getElementById('leaderboard-screen');
+const allScreens = [startScreen, questionScreen, resultScreen, leaderboardScreen];
+
 const questionCounter = document.getElementById('question-counter');
 const questionText = document.getElementById('question-text');
 const answersContainer = document.getElementById('answers-container');
@@ -27,8 +30,14 @@ const resultTotal = document.getElementById('result-total');
 const resultAccuracy = document.getElementById('result-accuracy');
 const progressBar = document.getElementById('progress-bar');
 const streakDisplay = document.getElementById('streak-display');
-const leaderboardScreen = document.getElementById('leaderboard-screen');
 const leaderboardList = document.getElementById('leaderboard-list');
+const playerNameInput = document.getElementById('player-name');
+const difficultyRadios = document.querySelectorAll('input[name="difficulty"]');
+
+function calcAccuracy() {
+  const total = state.questions.length;
+  return total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+}
 
 function getMultiplier(streak) {
   if (streak >= 5) return 3;
@@ -38,7 +47,13 @@ function getMultiplier(streak) {
 
 function loadLeaderboard() {
   try {
-    return JSON.parse(localStorage.getItem(LEADERBOARD_KEY)) || [];
+    const entries = JSON.parse(localStorage.getItem(LEADERBOARD_KEY)) || [];
+    return entries.filter(e =>
+      typeof e.name === 'string' &&
+      typeof e.score === 'number' &&
+      typeof e.accuracy === 'number' &&
+      e.date != null
+    );
   } catch {
     return [];
   }
@@ -50,10 +65,10 @@ function saveToLeaderboard(entry) {
   entries.sort((a, b) => b.score - a.score);
   entries.splice(10);
   localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(entries));
+  return entries;
 }
 
-function renderLeaderboard() {
-  const entries = loadLeaderboard();
+function renderLeaderboard(entries) {
   leaderboardList.innerHTML = '';
   if (entries.length === 0) {
     const li = document.createElement('li');
@@ -118,10 +133,7 @@ function renderAnswers() {
 }
 
 function showScreen(screen) {
-  startScreen.classList.add('hidden');
-  questionScreen.classList.add('hidden');
-  resultScreen.classList.add('hidden');
-  leaderboardScreen.classList.add('hidden');
+  allScreens.forEach(s => s.classList.add('hidden'));
   screen.classList.remove('hidden');
 }
 
@@ -137,35 +149,32 @@ function renderQuestion() {
   showScreen(questionScreen);
 }
 
-function renderStart() {
-  stopTimer();
+function resetQuizState() {
   state.currentQuestionIndex = 0;
   state.score = 0;
   state.correctCount = 0;
   state.streak = 0;
-  document.querySelectorAll('input[name="difficulty"]').forEach(r => {
-    r.checked = r.value === state.difficulty;
-  });
+}
+
+function renderStart() {
+  stopTimer();
+  resetQuizState();
+  difficultyRadios.forEach(r => { r.checked = r.value === state.difficulty; });
   showScreen(startScreen);
 }
 
 function renderResult() {
-  const total = state.questions.length;
-  const accuracy = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
   resultScore.textContent = `Score: ${state.score}`;
-  resultTotal.textContent = `Correct: ${state.correctCount} / ${total}`;
-  resultAccuracy.textContent = `Accuracy: ${accuracy}%`;
-  document.getElementById('player-name').value = '';
+  resultTotal.textContent = `Correct: ${state.correctCount} / ${state.questions.length}`;
+  resultAccuracy.textContent = `Accuracy: ${calcAccuracy()}%`;
+  playerNameInput.value = '';
   showScreen(resultScreen);
 }
 
 function startQuiz() {
   const selected = document.querySelector('input[name="difficulty"]:checked');
   state.difficulty = selected ? selected.value : 'medium';
-  state.currentQuestionIndex = 0;
-  state.score = 0;
-  state.correctCount = 0;
-  state.streak = 0;
+  resetQuizState();
   state.questions = QUESTIONS;
   state.answersDisabled = false;
   startTimer();
@@ -202,11 +211,9 @@ document.getElementById('restart-btn').addEventListener('click', renderStart);
 document.getElementById('leaderboard-restart-btn').addEventListener('click', renderStart);
 
 document.getElementById('save-score-btn').addEventListener('click', () => {
-  const name = document.getElementById('player-name').value.trim() || 'Anonymous';
-  const total = state.questions.length;
-  const accuracy = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
-  saveToLeaderboard({ name, score: state.score, accuracy, date: new Date().toLocaleDateString() });
-  renderLeaderboard();
+  const name = playerNameInput.value.trim() || 'Anonymous';
+  const entries = saveToLeaderboard({ name, score: state.score, accuracy: calcAccuracy(), date: new Date().toLocaleDateString() });
+  renderLeaderboard(entries);
 });
 
 answersContainer.addEventListener('click', (e) => {

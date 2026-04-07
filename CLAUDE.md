@@ -28,8 +28,8 @@ Screens are toggled by adding/removing a CSS class (e.g. `hidden`) — never by 
   - Base points: 1 per correct answer
   - Multiplier: 2x after 3 consecutive correct, 3x after 5 consecutive correct
   - Multiplier is applied to the answer that reaches/exceeds the streak threshold
-- **Progress bar:** Horizontal bar above the question counter; width = `(currentQuestionIndex / total) * 100%`; updated by `renderProgressBar()` on each question render
-- **Streak bonus:** Tracked in `state.streak` (resets to 0 on wrong answer or restart)
+- **Progress bar:** Horizontal bar above the question counter; width = `((currentQuestionIndex + 1) / total) * 100%`; updated by `renderProgressBar()` on each question render
+- **Streak bonus:** Tracked in `state.streak` (resets to 0 on wrong answer, timer timeout, or restart)
   - `getMultiplier(streak)` returns 1/2/3 based on current streak before incrementing
   - Streak display shows current count and active multiplier; rendered by `renderStreak()`
 - **Result screen:** Shows final score, correct count / total, and accuracy %; option to restart

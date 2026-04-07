@@ -37,7 +37,7 @@ body {
   cursor: pointer;
 }
 
-#start-btn {
+.btn-primary {
   padding: 12px 24px;
   font-size: 1.1rem;
   cursor: pointer;
@@ -84,9 +84,3 @@ body {
   line-height: 2;
 }
 
-#leaderboard-restart-btn {
-  padding: 12px 24px;
-  font-size: 1.1rem;
-  cursor: pointer;
-  margin-top: 16px;
-}
