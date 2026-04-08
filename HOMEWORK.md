@@ -206,6 +206,32 @@ Updated `CLAUDE.md` to match actual implementation:
 
 ---
 
+## Reflection: Directing Claude Code
+
+### What was easy
+
+**Generating boilerplate and structure** — Claude produced a clean `CLAUDE.md`, `.gitignore`, `.claudeignore`, and initial `data.js` in one prompt with no iteration needed. It respected the constraint list (no frameworks, no build tools) without drift.
+
+**Following "do not fix yet" instructions** — Every audit prompt explicitly said "list issues only, do not fix." Claude obeyed this consistently across 7 steps. This made the audit → review → targeted fix loop reliable and predictable.
+
+**Small, constrained prompts produced clean results** — The difficulty levels step (step 4) had the most specific prompt (exact seconds, named constants, CLAUDE.md update) and came back with zero critical issues on the first audit. The more constrained the prompt, the less cleanup was needed.
+
+**Generating questions** — Expanding from 5 to 15 questions was a single sentence. Claude produced valid entries matching the exact data shape without any correction.
+
+---
+
+### What was hard
+
+**Timer lifecycle bugs were invisible until audited** — Claude placed `startTimer()` inside `renderQuestion()` (a side effect in a render function) and didn't catch it on its own. The issue only surfaced when a subagent was explicitly asked to look for render pattern violations. Catching architectural mistakes required deliberate audit prompts, not just "review the code."
+
+**Scoring formula required iteration** — The initial streak multiplier used base points of 1, which made the 0.8× Easy multiplier round to the same result as Medium. Claude didn't flag this until a subagent audit specifically checked multiplier math. The fix (introduce `BASE_POINTS = 10`) was simple once identified, but required knowing to look for it.
+
+**Off-by-one and reset bugs required precise issue descriptions** — When the progress bar showed 0% on question 1 and the streak didn't reset on timer expiry, vague prompts like "fix the streak bug" were not enough. Fixes only landed correctly when the prompt included the exact file, line range, and expected behavior. Claude needs a precise target — not a symptom.
+
+**Multi-concern prompts caused scope creep** — The "improve game" step (step 6) bundled 5 improvements in one prompt, and Claude occasionally touched adjacent logic not mentioned in the list. Keeping prompts to one feature at a time (as done for timer and difficulty) produced cleaner diffs and easier review.
+
+---
+
 ## Commit History
 
 | Hash | Type | Description |
